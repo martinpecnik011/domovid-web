@@ -2,7 +2,7 @@
 // Clean price list: one row per package — name and what's included on the left, price (net and gross pay on the student agreement) on the right.
 import { grossPay } from '../../config/site';
 
-export interface Row { name: string; detail: string; price: number; unit: string; featured?: boolean; badge?: string; href: string }
+export interface Row { name: string; detail: string; price: number; unit: string; featured?: boolean; badge?: string; href: string; bonuses?: string[] }
 export interface Props { rows: Row[] }
 const { rows } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -13,6 +13,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
       <div class="pr-name">
         <h3>{r.name}{r.badge && <span class="badge">{r.badge}</span>}</h3>
         <p class="muted">{r.detail}</p>
+        {r.bonuses?.length ? <p class="pr-bonus"><strong>Zdarma:</strong> {r.bonuses.join(' · ')}</p> : null}
       </div>
       <div class="pr-price">
         {r.price === 0
@@ -30,6 +31,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   .pr-row.featured::before { content: ""; position: absolute; left: 0; top: -1px; width: 120px; height: 3px; background: var(--gold); }
   .pr-name { display: grid; gap: 6px; }
   .pr-name h3 { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: clamp(1.7rem, 2.6vw, 2.4rem); }
+  .pr-bonus { color: var(--gold); font-size: 0.95rem; }
   .pr-price { display: grid; gap: 4px; justify-items: end; text-align: right; }
   .pr-price .amount { font-size: clamp(2.4rem, 3.6vw, 3.4rem); }
   .pr-price .vat { font-size: 0.9rem; }

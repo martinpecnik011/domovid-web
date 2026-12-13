@@ -1,6 +1,6 @@
 ---
 import PriceRows from './PriceRows.astro';
-import { PRICES } from '../../config/site';
+import { PRICES, CONTACT_PHONE, CONTACT_PHONE_TEL, bonusesFor } from '../../config/site';
 
 const rows = PRICES.social.plans.map((p) => ({
   name: `${p.videos} videí mesačne`,
@@ -10,6 +10,15 @@ const rows = PRICES.social.plans.map((p) => ({
   featured: 'featured' in p,
   badge: 'featured' in p ? 'Najobľúbenejší' : undefined,
   href: `app/?ponuka=1&sluzba=social&balik=${p.videos}`,
+  bonuses: bonusesFor({ monthly: true, socialVideos: p.videos }),
 }));
 ---
 <PriceRows rows={rows} />
+<p class="call">
+  {PRICES.postingCall}
+  {CONTACT_PHONE && <a class="btn btn-sm btn-brass" href={`tel:${CONTACT_PHONE_TEL}`}>Zavolať</a>}
+</p>
+
+<style>
+  .call { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 24px; color: var(--gold); font-weight: 600; }
+</style>

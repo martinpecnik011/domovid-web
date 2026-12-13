@@ -275,6 +275,7 @@ input::placeholder, textarea::placeholder { color: #7f93a3; }
 .perks { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; font-size: 0.9rem; }
 .perks li { display: flex; align-items: center; gap: 8px; }
 .perks .ic { color: var(--gold-deep); }
+.perks .bonus { font-weight: 600; }
 .current-flag { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 999px; background: #d8f2e2; color: #0b5d3b; font-weight: 700; }
 
 /* ---- staff panel ---- */

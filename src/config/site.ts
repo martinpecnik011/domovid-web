@@ -5,6 +5,10 @@ export const SITE_URL = 'https://domovid.sk/';
 /** Genitive for "od …" (from …). */
 export const OWNER_FROM = 'Martina Pecníka';
 export const CONTACT_EMAIL = 'info@domovid.sk';
+/** Public phone for clients who want automatic posting; empty = ask them to write in the chat and we call back. */
+export const CONTACT_PHONE = '0915 384 940';
+/** Same number for tel: links. */
+export const CONTACT_PHONE_TEL = '+421915384940';
 
 /** Lead form endpoint: Google Apps Script web app (see apps-script/SETUP.md). Empty string = form not connected. */
 export const FORM_ENDPOINT =
@@ -41,7 +45,7 @@ export const grossPay = (net: number) =>
 export const PAYMENT_STEPS = [
   'Prvé video na ukážku je zadarmo.',
   'Ďalšiu prácu robíme len na základe dohody o brigádnickej práci študentov, ktorú spolu podpíšeme pred začatím.',
-  'Odmenu nám vyplatíte po odovzdaní hotovej práce.',
+  'Pred začatím zaplatíte zálohu 50 % z ceny, zvyšok pred odomknutím plnej verzie.',
 ];
 /** One-paragraph explanation of the prices under every price list. */
 export const PAY_NOTE =
@@ -131,13 +135,30 @@ export const PRICES = {
       { id: 'express', name: 'Expresne do 12 h', desc: 'Prednostné spracovanie', price: 15, unit: 'video' },
     ],
   },
+  /** Free bonuses: `cleanup` with every monthly plan (videos, visualisations, all social plans), `posting` with social plans from `posting.minVideos` up. */
+  bonuses: {
+    cleanup: { name: 'AI upratanie fotiek', desc: 'Z fotiek odstránime neporiadok a osobné veci, byt vyzerá upratane' },
+    posting: { name: 'Zverejňovanie a správa sietí', desc: 'Videá zverejníme za vás na Instagram, Facebook, TikTok a YouTube podľa plánu, s popiskom a obálkou, a raz mesačne pošleme prehľad výkonu', minVideos: 15 },
+  },
+  /** Under the social price list and in the FAQ: automatic posting is arranged by phone. */
+  postingCall: CONTACT_PHONE
+    ? `Chcete, aby sme za vás zverejňovali automaticky? Zavolajte nám na ${CONTACT_PHONE} a všetko dohodneme.`
+    : 'Chcete, aby sme za vás zverejňovali automaticky? Napíšte nám do chatu a zavoláme vám, všetko dohodneme.',
   consentNote: 'Vyžaduje váš písomný súhlas s použitím hlasu a podoby.',
-  payment: `Prvé video na ukážku je zadarmo. Ďalšia spolupráca prebieha len na študentskú dohodu (${STUDENT_AGREEMENT_FULL}) a odmenu vyplácate po odovzdaní hotovej práce.`,
+  payment: `Prvé video na ukážku je zadarmo. Ďalšia spolupráca prebieha len na študentskú dohodu (${STUDENT_AGREEMENT_FULL}) pred začatím zaplatíte zálohu 50 % z ceny a zvyšok pred odomknutím plnej verzie.`,
 } as const;
 
 const V = PRICES.video;
 const Z = PRICES.viz;
 const S = PRICES.social;
+const B = PRICES.bonuses;
+
+/** Names of the free bonuses that come with a plan; one-off videos and visualisations get none. */
+export const bonusesFor = (plan: { monthly: boolean; socialVideos?: number }): string[] =>
+  !plan.monthly ? [] : [B.cleanup.name, ...((plan.socialVideos ?? 0) >= B.posting.minVideos ? [B.posting.name] : [])];
+/** Lower-cases the first letter so a config label reads inside a sentence (acronyms like "AI" stay). */
+const lc = (t: string) => (/^[A-ZÁ-Ž]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
+const postingPlans = S.plans.filter((p) => p.videos >= B.posting.minVideos).map((p) => `${p.videos}`).join(' a ');
 
 /** Packages exactly as the pricing section states them (video service; read by the price components and Seo.astro). */
 export const PRICING: PricePlan[] = [
@@ -184,7 +205,7 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: 'Čo ak sa mi výsledok nepáči?',
-    a: 'Prvá verzia príde ako náhľad na schválenie. Ak niečo nesedí, upravíme to. Stiahnutie v plnej kvalite je možné až po vyplatení odmeny podľa študentskej dohody.',
+    a: 'Prvá verzia príde ako náhľad na schválenie. Ak niečo nesedí, upravíme to. Stiahnutie v plnej kvalite odomkneme po doplatení zvyšku odmeny (50 % platíte vopred ako zálohu).',
   },
   {
     q: 'Ste firma?',
@@ -211,7 +232,7 @@ export const FAQ_VIDEO: FaqItem[] = [
   },
   {
     q: 'Koľko video stojí?',
-    a: `Jedno video stojí ${V.single} €, bez záväzku. Mesačný balík stojí ${V.monthly} € mesačne a zahŕňa ${V.monthlyCount} videá, teda ${V.monthly / V.monthlyCount} € za video.`,
+    a: `Jedno video stojí ${V.single} €, bez záväzku. Mesačný balík stojí ${V.monthly} € mesačne a zahŕňa ${V.monthlyCount} videá, teda ${V.monthly / V.monthlyCount} € za video, a k tomu zdarma ${lc(B.cleanup.name)}.`,
   },
   {
     q: 'Môžem dostať video na výšku aj na šírku?',
@@ -219,7 +240,7 @@ export const FAQ_VIDEO: FaqItem[] = [
   },
   {
     q: 'Čo ak sa mi výsledok nepáči?',
-    a: 'Prvá verzia príde ako náhľad na schválenie. Ak niečo nesedí, upravíme to. Plnú kvalitu si stiahnete po schválení a vyplatení odmeny podľa študentskej dohody.',
+    a: 'Prvá verzia príde ako náhľad na schválenie. Ak niečo nesedí, upravíme to. Plnú kvalitu si stiahnete po schválení a doplatení zvyšku odmeny (50 % platíte vopred ako zálohu).',
   },
 ];
 
@@ -234,7 +255,7 @@ export const FAQ_VIZ: FaqItem[] = [
   },
   {
     q: 'Koľko vizualizácie stoja?',
-    a: `Jedno video stojí ${Z.single} €. Mesačný balík stojí ${Z.monthly} € mesačne a zahŕňa ${Z.monthlyCount} nehnuteľnosti mesačne.`,
+    a: `Jedno video stojí ${Z.single} €. Mesačný balík stojí ${Z.monthly} € mesačne a zahŕňa ${Z.monthlyCount} nehnuteľnosti mesačne, a k tomu zdarma ${lc(B.cleanup.name)}.`,
   },
   {
     q: 'Aké podklady potrebujete?',
@@ -253,7 +274,11 @@ export const FAQ_VIZ: FaqItem[] = [
 export const FAQ_SOCIAL: FaqItem[] = [
   {
     q: 'Nemám čas na sociálne siete. Čo s tým?',
-    a: 'Presne na to je služba určená. Každý mesiac pripravíme videá na mieru a plán publikovania, vy sa venujete predaju. Publikovať môžete sami, alebo aj za vás.',
+    a: `Presne na to je služba určená. Každý mesiac pripravíme videá na mieru a plán publikovania, vy sa venujete predaju. Pri balíkoch s ${postingPlans} videami ich zdarma aj zverejníme za vás.`,
+  },
+  {
+    q: 'Čo dostanem zdarma navyše?',
+    a: `Ku každému balíku dostanete zdarma ${lc(B.cleanup.name)}: ${lc(B.cleanup.desc)}. Pri balíkoch s ${postingPlans} videami navyše aj zverejňovanie a správu sietí: ${lc(B.posting.desc)}. Na komentáre a správy odpovedáte vy. ${PRICES.postingCall}`,
   },
   {
     q: 'Aké balíky ponúkate?',
@@ -299,7 +324,11 @@ export const FAQ_PRICING: FaqItem[] = [
     a: `Pri videách: oba formáty +${PRICES.addons.video[0].price} € a expresne do 12 h +${PRICES.addons.video[1].price} € za video. Pri sociálnych sieťach: klon hlasu +${PRICES.addons.social[0].price} € a digitálne dvojča +${PRICES.addons.social[1].price} € mesačne. Sumy sú v čistom.`,
   },
   {
+    q: 'Čo je zdarma navyše?',
+    a: `${B.cleanup.name} dostanete zdarma ku každému mesačnému balíku videí, vizualizácií aj sociálnych sietí. ${B.posting.name} je zdarma pri sociálnych sieťach s ${postingPlans} videami mesačne. Jedno video a jedna vizualizácia sú bez bonusov.`,
+  },
+  {
     q: 'Ako platím?',
-    a: `${PAYMENT_STEPS.join(' ')} Odmenu vyplácate ako pri každej dohode, na účet študenta.`,
+    a: `${PAYMENT_STEPS.join(' ')} Platí sa na účet študenta, IBAN vám pošleme v chate.`,
   },
 ];

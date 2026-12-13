@@ -1,6 +1,6 @@
 import type { Addon, ContentItem, ContentKind, ContentStatus, PaymentStatus, Plan, PlanCategory, Subscription } from './types';
 import { el, icon, fmtDate, fmtDateFull, NS } from './dom';
-import { grossPay } from '../../config/site';
+import { PRICES, bonusesFor, grossPay } from '../../config/site';
 import type { OfferPrefill } from './offer';
 
 // Customer views: "Môj plán" (subscription + monthly content plan) and "Cenník".
@@ -8,6 +8,9 @@ export const KIND_LABEL: Record<ContentKind, string> = { ponuka: 'Ponuka', osobn
 export const STATUS_LABEL: Record<ContentStatus, string> = { planned: 'Naplánované', in_production: 'Vo výrobe', for_approval: 'Na schválenie', approved: 'Schválené', published: 'Zverejnené' };
 const PAY: Record<PaymentStatus, [string, string]> = { paid: ['Zaplatené', 'ok'], unpaid: ['Čaká na platbu', 'warn'], overdue: ['Po splatnosti', 'bad'] };
 const eur = (n: number) => `${n.toLocaleString('sk-SK')} €`;
+
+/** Free bonuses that come with a catalogue plan (see PRICES.bonuses). */
+const planBonuses = (p: Plan | undefined) => (p ? bonusesFor({ monthly: p.unit === 'month', socialVideos: p.category === 'social' ? p.videos : 0 }) : []);
 
 export const CAT_LABEL: Record<PlanCategory, string> = { social: 'Sociálne siete', video: 'Videá nehnuteľností', video_viz: 'Videá s vizualizáciou' };
 export const shortLabel = (p: Plan) => p.label.split('–')[0].trim().replace(/\s*\/\s*mesiac$/i, '');
@@ -59,6 +62,7 @@ function subCard(sub: Subscription, d: PlanPageDeps): HTMLElement {
   const left = Math.max(sub.videos_included - sub.videos_used, 0);
   const p = plans.find((x) => x.code === sub.plan);
   const chips = sub.addons.map((code) => addons.find((a) => a.code === code)).filter((a): a is Addon => !!a);
+  const free = planBonuses(p);
   card.append(
     el('div', { class: 'sub-top' },
       el('div', {}, el('p', { class: 'eyebrow', 'data-testid': 'sub-category' }, CAT_LABEL[sub.category]), el('h2', { 'data-testid': 'sub-name' }, planName(sub, plans)),
@@ -68,6 +72,7 @@ function subCard(sub: Subscription, d: PlanPageDeps): HTMLElement {
       el('div', { class: 'ring-wrap' }, ring(sub.videos_used, sub.videos_included), el('span', { class: 'ring-txt', 'data-testid': 'sub-usage' }, `${sub.videos_used}/${sub.videos_included}`)),
       el('div', {}, el('p', { class: 'left', 'data-testid': 'sub-left' }, `zostáva ${left}`), el('p', { class: 'muted' }, 'videí v tomto období'))),
     ...(chips.length ? [el('ul', { class: 'addon-chips', 'aria-label': 'Doplnky' }, ...chips.map((a) => el('li', { class: 'addon-chip', 'data-testid': 'addon-chip' }, icon('check', 14), `${a.label} +${eur(a.price_net)}/${a.unit === 'month' ? 'mes.' : 'video'}`)))] : []),
+    ...(free.length ? [el('ul', { class: 'addon-chips', 'aria-label': 'Zdarma v balíku' }, ...free.map((t) => el('li', { class: 'addon-chip', 'data-testid': 'bonus-chip' }, icon('star', 14), `${t} zdarma`)))] : []),
     el('dl', { class: 'sub-dates' },
       el('div', {}, el('dt', {}, 'Obdobie'), el('dd', { 'data-testid': 'sub-period' }, sub.period_start && sub.period_end ? `${fmtDate(sub.period_start)} – ${fmtDate(sub.period_end)}` : '—')),
       el('div', {}, el('dt', {}, 'Viazanosť do'), el('dd', { 'data-testid': 'sub-commit' }, sub.commitment_until ? fmtDateFull(sub.commitment_until) : '—'))),
@@ -111,6 +116,7 @@ function planCard(p: Plan, d: PricingDeps): HTMLElement {
   const current = d.subs.some((s) => s.category === p.category && s.plan === p.code);
   const social = p.category === 'social';
   const perks = [p.commitment_months > 0 ? `Viazanosť ${p.commitment_months} mesiace` : 'Bez viazanosti', 'Súkromný chat s tímom', 'Úpravy s časom vo videu'];
+  const free = planBonuses(p);
   return el('article', { class: `plan-card${p.popular ? ' popular' : ''}${current ? ' current' : ''}`, 'data-testid': `plan-card-${p.code}` },
     p.popular ? el('span', { class: 'flag' }, 'Najobľúbenejší') : null,
     el('p', { class: 'eyebrow' }, social ? p.label.split('–')[1]?.trim() ?? '' : p.unit === 'once' ? 'Jednorazovo' : 'Mesačne'),
@@ -119,7 +125,8 @@ function planCard(p: Plan, d: PricingDeps): HTMLElement {
     el('p', { class: 'muted', 'data-testid': 'plan-vat' }, `hrubá odmena na dohode ${grossPay(p.price_net)}`),
     p.unit === 'month' ? el('p', { class: 'muted' }, `${eur(p.per_video)} v čistom za video`) : el('p', { class: 'muted' }, 'za jedno video'),
     p.note ? el('p', { class: 'plan-note' }, icon('star', 14), p.note) : null,
-    el('ul', { class: 'perks' }, ...perks.map((t) => el('li', {}, icon('check', 16), t))),
+    el('ul', { class: 'perks' }, ...perks.map((t) => el('li', {}, icon('check', 16), t)),
+      ...free.map((t) => el('li', { class: 'bonus', 'data-testid': 'plan-bonus' }, icon('star', 16), `${t} zdarma`))),
     current ? el('p', { class: 'current-flag', 'data-testid': 'current-plan' }, icon('check', 16), 'Váš balík')
       : el('button', { type: 'button', class: `btn ${p.popular ? 'btn-gold' : 'btn-light'}`, 'data-testid': `choose-plan-${p.code}`, onclick: () => d.choose(p) }, 'Chcem tento balík'));
 }
@@ -149,12 +156,13 @@ export function renderPricing(c: HTMLElement, d: PricingDeps) {
   } else if (pricingTab === 'social') {
     body = el('div', { class: 'plan-groups one' },
       el('div', { class: 'plans' }, ...byCat('social').map((p) => planCard(p, d))),
+      el('p', { class: 'plan-note', 'data-testid': 'posting-call' }, icon('star', 14), PRICES.postingCall),
       el('section', { class: 'plan-group', 'aria-label': 'Doplnky k sociálnym sieťam' }, el('h3', { class: 'group-title' }, 'Doplnky k sociálnym sieťam'), el('div', { class: 'plans two' }, ...addonsFor('social').map((a) => addonCard(a, d)))));
   } else {
     body = el('div', { class: 'plan-groups one' }, el('section', { class: 'plan-group', 'aria-label': 'Doplnky k videám' }, el('h3', { class: 'group-title' }, 'Doplnky k videám'), el('div', { class: 'plans two' }, ...addonsFor('video').map((a) => addonCard(a, d)))));
   }
   c.replaceChildren(el('div', { class: 'page-in' },
     el('h2', { class: 'page-title' }, 'Cenník'),
-    el('p', { class: 'muted' }, 'Zatiaľ nie sme firma ani platcovia DPH, preto spolupracujeme len na študentskú dohodu (dohoda o brigádnickej práci študentov). Ceny sú naša odmena v čistom, pod každou je orientačná hrubá odmena na dohode. Prvé video na ukážku je zadarmo, ďalej podpíšeme dohodu a odmenu vyplatíte po odovzdaní. Sociálne siete sú bez viazanosti.'),
+    el('p', { class: 'muted' }, `Zatiaľ nie sme firma ani platcovia DPH, preto spolupracujeme len na študentskú dohodu (dohoda o brigádnickej práci študentov). Ceny sú naša odmena v čistom, pod každou je orientačná hrubá odmena na dohode. Prvé video na ukážku je zadarmo, ďalej podpíšeme dohodu, pred začatím zaplatíte zálohu 50 % a zvyšok pred odomknutím plnej verzie. Sociálne siete sú bez viazanosti. Ku každému mesačnému balíku je zdarma ${PRICES.bonuses.cleanup.name}, k sociálnym sieťam od ${PRICES.bonuses.posting.minVideos} videí aj ${PRICES.bonuses.posting.name.toLowerCase()}.`),
     seg, body));
 }

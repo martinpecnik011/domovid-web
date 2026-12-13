@@ -4,7 +4,8 @@
 // Emitted only in production builds, because the Vite dev server injects inline scripts and a websocket.
 // CALC_HASH = sha256 of the admin calculator's inline script (~/Domovid-work/biznis-plan/kalkulacka.html, private bucket
 // `staff`); it runs in a srcdoc iframe that inherits this policy. Recompute it whenever the calculator changes.
-const CALC_HASH = "'sha256-IXZ2Luso1JewazrH0Qpc5swqXMoxY5hK3vzEL7d/dBM='";
+// Two hashes while the calculator with free-bonus costs rolls out (old one can go once the bucket holds the new file).
+const CALC_HASH = "'sha256-HY8hNyuLyf1YcLvVRLv6N2As6uvPZe1aIesQmOwykrc=' 'sha256-IXZ2Luso1JewazrH0Qpc5swqXMoxY5hK3vzEL7d/dBM='";
 const csp = [
   "default-src 'self'",
   `script-src 'self' ${CALC_HASH} https://www.googletagmanager.com https://connect.facebook.net`,
